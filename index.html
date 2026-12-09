@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G0882: Glacier Catoptric — Reflect. Connect. Discover.</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app-shell">
+    <!-- ==================== MAIN MENU OVERLAY ==================== -->
+    <section id="main-menu" class="overlay-screen active" aria-label="Main Menu">
+      <canvas id="menu-bg-canvas"></canvas>
+      <div class="menu-card">
+        <div class="menu-badge">G0882 • EDUCATIONAL PHYSICS PUZZLE</div>
+        <h1 class="game-title">GLACIER CATOPTRIC</h1>
+        <p class="game-subtitle">Reflect. Connect. Discover.</p>
+
+        <div class="menu-stats-bar" id="menu-stats-bar">
+          <span>Best Total Score: <strong id="menu-best-score">0</strong></span>
+          <span>Levels Cleared: <strong id="menu-levels-cleared">0 / 5</strong></span>
+        </div>
+
+        <div class="menu-buttons">
+          <button id="btn-play" class="btn btn-primary">Play Game</button>
+          <button id="btn-level-select" class="btn btn-secondary">Level Selection</button>
+          <button id="btn-how-to-play" class="btn btn-secondary">How to Play</button>
+          <button id="btn-learning-center" class="btn btn-secondary">Learning Center</button>
+          <div class="menu-row-split">
+            <button id="btn-menu-sound" class="btn btn-ghost">Sound: ON</button>
+            <button id="btn-credits" class="btn btn-ghost">Credits</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODAL SCREENS (LEVEL SELECT / HOW TO PLAY / LEARNING / CREDITS) ==================== -->
+    <section id="modal-screen" class="overlay-screen modal-backdrop" aria-hidden="true">
+      <div class="modal-panel">
+        <div class="modal-header">
+          <h2 id="modal-title">Modal Title</h2>
+          <button id="btn-modal-close" class="btn-icon" title="Close">✕</button>
+        </div>
+        <div id="modal-body" class="modal-body"></div>
+      </div>
+    </section>
+
+    <!-- ==================== IN-GAME VIEWPORT (NON-OVERLAPPING HUD + CANVAS) ==================== -->
+    <div id="game-viewport" class="hidden">
+      <!-- TOP HUD PANEL -->
+      <header class="hud-top">
+        <div class="hud-top-left">
+          <span class="hud-brand">GLACIER CATOPTRIC</span>
+          <span class="hud-sep">|</span>
+          <span class="hud-level-pill" id="hud-level-num">LEVEL 1</span>
+          <span class="hud-level-name" id="hud-level-name">First Reflection</span>
+        </div>
+        <div class="hud-top-center">
+          <div class="hud-metric">
+            <span class="metric-label">SCORE</span>
+            <strong id="hud-score">0</strong>
+          </div>
+          <div class="hud-metric">
+            <span class="metric-label">HEALTH</span>
+            <div class="health-bar-wrap">
+              <div id="hud-health-fill" class="health-bar-fill"></div>
+            </div>
+            <strong id="hud-health-text">100%</strong>
+          </div>
+          <div class="hud-metric hidden" id="hud-timer-box">
+            <span class="metric-label">SOLAR WINDOW</span>
+            <strong id="hud-level-timer">00:00</strong>
+          </div>
+        </div>
+        <div class="hud-top-right">
+          <button id="btn-hud-sound" class="btn btn-sm btn-ghost" title="Toggle Sound">🔊 Sound</button>
+          <button id="btn-hud-restart" class="btn btn-sm btn-ghost" title="Restart Level (R)">↻ Restart</button>
+          <button id="btn-hud-pause" class="btn btn-sm btn-secondary" title="Pause (ESC)">⏸ Pause</button>
+        </div>
+      </header>
+
+      <!-- MIDDLE ROW: LEFT SIDEBAR + CANVAS STAGE + RIGHT SIDEBAR -->
+      <div class="hud-middle">
+        <!-- LEFT HUD PANEL -->
+        <aside class="hud-sidebar hud-left">
+          <div class="hud-card">
+            <h3>Current Objective</h3>
+            <p id="hud-objective" class="hud-objective-text">Align the reflector and build the bridge.</p>
+          </div>
+
+          <div class="hud-card">
+            <h3>Explorer Status</h3>
+            <div class="kv-row">
+              <span>Player Pos</span>
+              <strong id="hud-player-pos">0, 0</strong>
+            </div>
+            <div class="kv-row">
+              <span>Systems Ready</span>
+              <strong id="hud-collected">0 / 2</strong>
+            </div>
+          </div>
+
+          <div class="hud-card flex-grow">
+            <h3>Polarity Blocks</h3>
+            <div id="hud-blocks-list" class="hud-blocks-list"></div>
+          </div>
+        </aside>
+
+        <!-- CENTER GAME CANVAS -->
+        <main class="canvas-stage">
+          <div class="canvas-wrapper">
+            <canvas id="game-canvas" width="1000" height="580"></canvas>
+            <!-- Subtle non-blocking toast / tutorial banner inside top edge of stage -->
+            <div id="stage-banner" class="stage-banner hidden">
+              <span id="stage-banner-tag" class="banner-tag">STEP 1</span>
+              <span id="stage-banner-text">Welcome to Glacier Catoptric!</span>
+            </div>
+            <div id="receiver-inspector" class="receiver-inspector hidden">
+              <div class="inspector-head">
+                <strong id="inspector-title">Solar Receiver</strong>
+                <button id="btn-inspector-close" class="btn-tiny">✕</button>
+              </div>
+              <div id="inspector-body" class="inspector-body"></div>
+            </div>
+          </div>
+        </main>
+
+        <!-- RIGHT HUD PANEL -->
+        <aside class="hud-sidebar hud-right">
+          <div class="hud-card">
+            <h3>Solar Receivers</h3>
+            <div id="hud-receivers-list" class="hud-receivers-list"></div>
+          </div>
+
+          <div class="hud-card">
+            <h3>Active Reflector</h3>
+            <div class="kv-row">
+              <span>Selected</span>
+              <strong id="hud-refl-name">R1</strong>
+            </div>
+            <div class="kv-row">
+              <span>Tilt Angle</span>
+              <strong id="hud-refl-angle">0°</strong>
+            </div>
+            <div class="kv-row">
+              <span>Alignment</span>
+              <strong id="hud-alignment-acc">0%</strong>
+            </div>
+            <div class="progress-bar-wrap">
+              <div id="hud-alignment-fill" class="progress-bar-fill solar"></div>
+            </div>
+            <div class="angle-nudge-row">
+              <button id="btn-tilt-ccw" class="btn btn-tiny" title="Tilt Left / Up (W)">⟲ Tilt -</button>
+              <button id="btn-tilt-confirm" class="btn btn-tiny btn-solar" title="Confirm (Space)">✓</button>
+              <button id="btn-tilt-cw" class="btn btn-tiny" title="Tilt Right / Down (S)">Tilt + ⟳</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- BOTTOM HUD PANEL -->
+      <footer class="hud-bottom">
+        <div class="hud-bottom-controls">
+          <span class="key-hint"><kbd>A</kbd><kbd>D</kbd> Move</span>
+          <span class="key-hint"><kbd>W</kbd><kbd>S</kbd> Tilt Reflector</span>
+          <span class="key-hint"><kbd>Q</kbd> Switch Object</span>
+          <span class="key-hint"><kbd>E</kbd> Interact</span>
+          <span class="key-hint"><kbd>Space</kbd> Confirm</span>
+          <span class="key-hint"><kbd>R</kbd> Restart</span>
+          <span class="key-hint"><kbd>ESC</kbd> Pause</span>
+          <span class="key-hint mouse-hint">🖱 Drag Mirrors &amp; Blocks</span>
+        </div>
+        <div class="hud-bottom-status">
+          <div class="status-chip">
+            <span>Block:</span>
+            <strong id="hud-selected-polarity">None</strong>
+          </div>
+          <div class="status-chip">
+            <span>Bridge:</span>
+            <strong id="hud-bridge-stability" class="status-warn">Unbuilt</strong>
+          </div>
+          <div class="status-chip">
+            <span>Cornice:</span>
+            <strong id="hud-hazard-timer">Safe</strong>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <!-- ==================== PAUSE OVERLAY ==================== -->
+    <section id="pause-overlay" class="overlay-screen modal-backdrop" aria-hidden="true">
+      <div class="dialog-card">
+        <h2>GAME PAUSED</h2>
+        <p class="dialog-sub">Physics, beams, and snow hazards are frozen.</p>
+        <div class="dialog-buttons">
+          <button id="btn-resume" class="btn btn-primary">Resume</button>
+          <button id="btn-pause-restart" class="btn btn-secondary">Restart Level</button>
+          <button id="btn-pause-menu" class="btn btn-ghost">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LEVEL COMPLETE OVERLAY ==================== -->
+    <section id="win-overlay" class="overlay-screen modal-backdrop" aria-hidden="true">
+      <div class="dialog-card wide">
+        <div class="status-badge success">OPTICAL &amp; POLARITY LINK ESTABLISHED</div>
+        <h2 id="win-heading">LEVEL COMPLETED</h2>
+        <div class="score-summary-grid" id="win-score-breakdown"></div>
+        <div class="learning-box">
+          <h4>❄ Science &amp; Physics Summary</h4>
+          <ul id="win-learning-list"></ul>
+        </div>
+        <div class="dialog-buttons row">
+          <button id="btn-next-level" class="btn btn-primary">Next Level →</button>
+          <button id="btn-win-replay" class="btn btn-secondary">Replay</button>
+          <button id="btn-win-menu" class="btn btn-ghost">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== GAME OVER / LOSE OVERLAY ==================== -->
+    <section id="lose-overlay" class="overlay-screen modal-backdrop" aria-hidden="true">
+      <div class="dialog-card">
+        <div class="status-badge danger">HAZARD CRITICAL</div>
+        <h2>GLACIER COLLAPSE</h2>
+        <p id="lose-reason" class="dialog-sub">The icefield shifted before the systems could stabilize.</p>
+        <div class="dialog-buttons">
+          <button id="btn-lose-restart" class="btn btn-primary">Restart Level</button>
+          <button id="btn-lose-menu" class="btn btn-ghost">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== FINAL VICTORY OVERLAY ==================== -->
+    <section id="victory-overlay" class="overlay-screen modal-backdrop" aria-hidden="true">
+      <div class="dialog-card wide victory-card">
+        <div class="status-badge solar">ALL FIVE SECTORS COMPLETED</div>
+        <h2 class="victory-title">GLACIER CONQUERED!</h2>
+        <p class="victory-sub">All optical systems synchronized.</p>
+        <div class="score-summary-grid" id="victory-score-breakdown"></div>
+        <div class="learning-box">
+          <h4>❄ Master Expedition Synthesis</h4>
+          <ul id="victory-learning-list"></ul>
+        </div>
+        <div class="dialog-buttons row">
+          <button id="btn-victory-replay" class="btn btn-secondary">Replay Level 5</button>
+          <button id="btn-victory-menu" class="btn btn-primary">Main Menu</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Scripts loaded in clean dependency order (works on both http:// and file://) -->
+  <script src="js/storage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/physics.js"></script>
+  <script src="js/reflectors.js"></script>
+  <script src="js/sunlight.js"></script>
+  <script src="js/receivers.js"></script>
+  <script src="js/polarity.js"></script>
+  <script src="js/bridges.js"></script>
+  <script src="js/hazards.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/hud.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
